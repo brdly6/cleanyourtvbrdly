@@ -11,27 +11,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configurar Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK 34
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar plataforma Android 34
+      - name: Aceptar licencias Android SDK
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDKM="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+          fi
 
       - name: Compilar Launcher APK
         working-directory: launcher
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleDebug
 
       - name: Subir APK listo para descargar
         uses: actions/upload-artifact@v4
         with:
           name: cleanyourtv-apk
-          path: launcher/app/build/outputs/apk/release/*.apk
+          path: launcher/app/build/outputs/apk/**/*.apk
