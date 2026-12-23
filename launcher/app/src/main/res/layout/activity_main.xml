@@ -18,7 +18,7 @@
         android:id="@+id/heroArt"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitXY"
+        android:scaleType="centerCrop"
         android:alpha="0"
         android:visibility="gone"
         android:importantForAccessibility="no" />
@@ -390,6 +390,13 @@
                     android:visibility="gone"
                     android:contentDescription="@string/app_library"
                     android:drawableStart="@drawable/ic_apps_pill"
+                    android:nextFocusDown="@+id/grid" />
+
+                <TextView
+                    android:id="@+id/btnAssist"
+                    style="@style/TopButtonIcon"
+                    android:contentDescription="Google Assistant"
+                    android:drawableStart="@drawable/ic_mic"
                     android:nextFocusDown="@+id/grid" />
 
                 <TextView
