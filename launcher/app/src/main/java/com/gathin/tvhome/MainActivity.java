@@ -846,6 +846,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnInputs = findViewById(R.id.btnInputs);
         View btnSettings = findViewById(R.id.btnSettings);
+        View btnAssist = findViewById(R.id.btnAssist);
+        if (btnAssist != null) {
+            btnAssist.setOnClickListener(v -> {
+                Intent assist = new Intent(Intent.ACTION_ASSIST).setPackage("com.google.android.katniss");
+                if (getPackageManager().resolveActivity(assist, 0) != null) open(assist);
+                else {
+                    Intent voice = new Intent("android.intent.action.VOICE_ASSIST");
+                    if (getPackageManager().resolveActivity(voice, 0) != null) open(voice);
+                    else open(new Intent(Intent.ACTION_ASSIST));
+                }
+            });
+        }
         btnInputs.setOnClickListener(v -> showInputs());
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnVpn.setOnClickListener(v -> openVpnPill());
@@ -946,11 +958,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnWifi.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
+        if (btnAssist != null) btnAssist.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
             List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+            if (btnAssist != null) pills.add(btnAssist);
             pills.addAll(topAppButtons);
             for (View button : pills) {
                 button.setOnFocusChangeListener((view, focused) -> view.animate()
@@ -2114,8 +2128,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         Bitmap art = heroArtCache.get(key);
         if (art == null) {
-            art = HeroArt.from(adapter.artworkAt(position));
-            if (art != null) heroArtCache.put(key, art);
+            art = HeroArt.from(this, adapter.packageAt(position), adapter.artworkAt(position));
+            if (art != null) {
+                if (heroArtCache.size() >= 4) heroArtCache.clear();
+                heroArtCache.put(key, art);
+            }
         }
         heroArtKey = key;
         final Bitmap next = art;

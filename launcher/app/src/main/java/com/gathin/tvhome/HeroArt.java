@@ -1,28 +1,65 @@
 package com.gathin.tvhome;
 
+import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * The cinematic shelf's backdrop: an app's artwork reduced to 48×27 pixels, saturated and smoothed,
- * then stretched over the screen by its ImageView. Bilinear filtering of an image that small is a
- * blur that costs one tiny texture; a real blur would mean RenderScript or a shader pass per frame,
- * which a 1 GB TV cannot spare.
- */
 final class HeroArt {
     static final int W = 48, H = 27;
     private static final float SATURATION = 1.7f;
+    private static final Map<String, String> CUSTOM_3D = new HashMap<>();
+
+    static {
+        CUSTOM_3D.put("com.netflix.ninja", "netflix.jpg");
+        CUSTOM_3D.put("com.disney.disneyplus", "disney.jpg");
+        CUSTOM_3D.put("com.wbd.stream", "hbomax.jpg");
+        CUSTOM_3D.put("com.amazon.amazonvideo.livingroom", "primevideo.jpg");
+        CUSTOM_3D.put("com.google.android.youtube.tv", "youtube.jpg");
+        CUSTOM_3D.put("com.google.android.youtube.tvmusic", "youtube.jpg");
+        CUSTOM_3D.put("com.spotify.tv.android", "spotify.jpg");
+        CUSTOM_3D.put("com.fgl27.twitch", "twitch.jpg");
+        CUSTOM_3D.put("tv.twitch.android.app", "twitch.jpg");
+        CUSTOM_3D.put("com.dazn", "dazn.jpg");
+        CUSTOM_3D.put("com.cbs.ca", "paramount.jpg");
+        CUSTOM_3D.put("com.univision.prendetv", "vix.jpg");
+        CUSTOM_3D.put("gt.tv.tigosports", "guatesports.jpg");
+        CUSTOM_3D.put("com.android.vending", "playstore.jpg");
+        CUSTOM_3D.put("com.apple.atve.androidtv.appletv", "appletv.jpg");
+        CUSTOM_3D.put("com.mediatek.wwtv.mediaplayer", "multimedia.jpg");
+        CUSTOM_3D.put("com.instantbits.cast.receiver", "webvideocaster.jpg");
+        CUSTOM_3D.put("com.haier.apps.evoSmart", "haiertv.jpg");
+        CUSTOM_3D.put("com.haier.apps", "haiertv.jpg");
+        CUSTOM_3D.put("com.haier.launcher.haiermatrix", "haiertv.jpg");
+    }
 
     private HeroArt() {
     }
 
-    /** The softened artwork, about 5 KB; null when there is nothing to draw. */
+    static Bitmap from(Context ctx, String pkg, Drawable live) {
+        if (ctx != null && pkg != null) {
+            String assetName = CUSTOM_3D.get(pkg);
+            if (assetName != null) {
+                try (InputStream is = ctx.getAssets().open("hero_3d/" + assetName)) {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                    Bitmap custom = BitmapFactory.decodeStream(is, null, opts);
+                    if (custom != null) return custom;
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return from(live);
+    }
+
     static Bitmap from(Drawable live) {
         if (live == null) return null;
-        // Draw a private copy: changing the bounds of the drawable a tile shows would blank the tile.
         Drawable d = live.getConstantState() != null ? live.getConstantState().newDrawable().mutate() : live;
         Rect saved = new Rect(d.getBounds());
         Bitmap big = Bitmap.createBitmap(W * 4, H * 4, Bitmap.Config.ARGB_8888);
@@ -31,7 +68,6 @@ final class HeroArt {
         d.setBounds(0, 0, big.getWidth(), big.getHeight());
         d.draw(c);
         d.setBounds(saved);
-        // Halve twice: each filtered halving averages 2×2 pixels, where one 4× step would skip most of them.
         Bitmap half = Bitmap.createScaledBitmap(big, W * 2, H * 2, true);
         big.recycle();
         Bitmap small = Bitmap.createScaledBitmap(half, W, H, true);
@@ -40,7 +76,6 @@ final class HeroArt {
         int[] px = new int[W * H];
         small.getPixels(px, 0, W, 0, 0, W, H);
         saturate(px);
-        // Three box passes approximate a gaussian, so the stretched image shows no seams between pixels.
         for (int pass = 0; pass < 3; pass++) {
             px = boxBlur(px, W, H, 2, true);
             px = boxBlur(px, W, H, 2, false);
@@ -65,7 +100,6 @@ final class HeroArt {
         return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
     }
 
-    /** One box blur pass along rows (horizontal) or columns, edges clamped. */
     private static int[] boxBlur(int[] src, int w, int h, int radius, boolean horizontal) {
         int[] dst = new int[src.length];
         int lines = horizontal ? h : w, length = horizontal ? w : h, span = 2 * radius + 1;
